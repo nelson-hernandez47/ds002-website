@@ -18,6 +18,8 @@ website:
             href: theoffice.qmd
           - text: "The Office Writers"
             href: officewriters.qmd
+          - text: "Traffic Stops"
+            href: traffic-stops.qmd
       - href: ethics.qmd
         text: Ethics
     right:

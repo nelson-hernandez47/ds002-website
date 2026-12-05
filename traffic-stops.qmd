@@ -1,0 +1,161 @@
+---
+title: "Pedestrian and Vehicular Police Stops"
+execute:
+  warning: false
+  message: false
+format:
+  html:
+    code-fold: true
+---
+
+For this project I use SQL to compare pedestrian stops and vehicular stops made by three city police departments in the Stanford Open Policing Project: Los Angeles, New Orleans, and Oakland. For each city, I calculate the percentage of recorded stops that were pedestrian stops, first for each year and then for each hour of the day. The yearly view shows whether pedestrian stops became more or less common relative to vehicle stops over time, and the hourly view shows whether pedestrian stops make up a larger share of police stops at certain times of day. All of the data wrangling is done in SQL, and R is only used to connect to the database and draw the plots.
+
+```{r}
+library(tidyverse)
+
+Sys.setenv(MARIADB_TLS_DISABLE_PEER_VERIFICATION = 1)
+
+con_traffic <- DBI::dbConnect(
+  RMariaDB::MariaDB(),
+  dbname = "traffic",
+  host = Sys.getenv("TRAFFIC_HOST"),
+  user = Sys.getenv("TRAFFIC_USER"),
+  password = Sys.getenv("TRAFFIC_PWD"),
+  bigint = "numeric"
+)
+
+city_colors <- c(
+  "Los Angeles" = "#257de0",
+  "New Orleans" = "#f47230",
+  "Oakland" = "#00b894"
+)
+```
+
+## Pedestrian stops over the years
+
+```{sql}
+--| connection: con_traffic
+--| output.var: "ped_by_year"
+
+SELECT 'Los Angeles' AS city,
+       YEAR(date) AS stop_year,
+       COUNT(*) AS total_stops,
+       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+FROM ca_los_angeles_2020_04_01
+WHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL
+GROUP BY stop_year
+HAVING total_stops >= 1000
+
+UNION ALL
+
+SELECT 'New Orleans' AS city,
+       YEAR(date) AS stop_year,
+       COUNT(*) AS total_stops,
+       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+FROM la_new_orleans_2020_04_01
+WHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL
+GROUP BY stop_year
+HAVING total_stops >= 1000
+
+UNION ALL
+
+SELECT 'Oakland' AS city,
+       YEAR(date) AS stop_year,
+       COUNT(*) AS total_stops,
+       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+FROM ca_oakland_2020_04_01
+WHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL
+GROUP BY stop_year
+HAVING total_stops >= 1000
+
+ORDER BY city, stop_year;
+```
+
+```{r}
+ggplot(ped_by_year, aes(x = stop_year, y = pct_pedestrian,
+                        color = city, shape = city)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2.5) +
+  scale_color_manual(values = city_colors) +
+  scale_x_continuous(breaks = scales::breaks_width(1)) +
+  labs(
+    title = "Share of police stops that were pedestrian stops, by year",
+    x = "Year",
+    y = "Pedestrian stops (% of stops that year)",
+    color = "City",
+    shape = "City"
+  ) +
+  theme_minimal()
+```
+
+Each line shows one city, and each point is the percentage of that year's stops that were pedestrian stops (stops with no recorded stop type are left out, and years with fewer than 1,000 stops are dropped). Because the y-axis is a percentage rather than a count, cities of very different sizes, and years where a department only reported part of the year, can be compared on the same scale. 
+
+## Pedestrian stops by hour of the day
+
+```{sql}
+--| connection: con_traffic
+--| output.var: "ped_by_hour"
+
+SELECT 'Los Angeles' AS city,
+       HOUR(time) AS stop_hour,
+       COUNT(*) AS total_stops,
+       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+FROM ca_los_angeles_2020_04_01
+WHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL
+GROUP BY stop_hour
+
+UNION ALL
+
+SELECT 'New Orleans' AS city,
+       HOUR(time) AS stop_hour,
+       COUNT(*) AS total_stops,
+       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+FROM la_new_orleans_2020_04_01
+WHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL
+GROUP BY stop_hour
+
+UNION ALL
+
+SELECT 'Oakland' AS city,
+       HOUR(time) AS stop_hour,
+       COUNT(*) AS total_stops,
+       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+FROM ca_oakland_2020_04_01
+WHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL
+GROUP BY stop_hour
+
+ORDER BY city, stop_hour;
+```
+
+```{r}
+ggplot(ped_by_hour, aes(x = stop_hour, y = pct_pedestrian,
+                        color = city, shape = city)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2.5) +
+  scale_color_manual(values = city_colors) +
+  scale_x_continuous(breaks = seq(0, 21, by = 3)) +
+  labs(
+    title = "Share of police stops that were pedestrian stops, by hour of day",
+    x = "Hour of day (0 = midnight, 12 = noon)",
+    y = "Pedestrian stops (% of stops in that hour)",
+    color = "City",
+    shape = "City"
+  ) +
+  theme_minimal()
+```
+
+Each line again shows one city, but now the x-axis is the hour of the day when the stop happened, from 0 (midnight) to 23 (11 PM), with all years combined. A point that sits higher than the rest of its line means pedestrian stops make up an unusually large share of that city's stops during that hour, and a lower point means vehicle stops dominate.
+
+```{r}
+DBI::dbDisconnect(con_traffic)
+```
+
+## Summary
+
+I queried three tables from the traffic database (Los Angeles, New Orleans, and Oakland) and stacked the results with UNION ALL so that the three cities could be compared in a single data frame. In SQL, I used WHERE and IN to keep only stops labeled vehicular or pedestrian, CASE WHEN inside AVG to compute the percentage of pedestrian stops, YEAR() and HOUR() with GROUP BY to summarize by year and by hour, HAVING to remove years with too few stops, and ORDER BY to sort the output. I then plotted the yearly and hourly percentages for each city. One limitation is that each police department records stops in its own way, so some of the differences between cities may reflect record keeping rather than policing.
+
+## Data source
+
+The data come from the Stanford Open Policing Project (<https://openpolicing.stanford.edu/data/>), which is described in:
+
+Pierson, Emma, Camelia Simoiu, Jan Overgoor, Sam Corbett-Davies, Daniel Jenson, Amy Shoemaker, Vignesh Ramachandran, Phoebe Barghouty, Cheryl Phillips, Ravi Shroff, and Sharad Goel. 2020. "A Large-Scale Analysis of Racial Disparities in Police Stops Across the United States." Nature Human Behaviour 4 (7): 736–745. <https://doi.org/10.1038/s41562-020-0858-1>

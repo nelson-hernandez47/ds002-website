@@ -250,5 +250,40 @@
     "title": "The Office Writers",
     "section": "Sources",
     "text": "Sources\n\nLindblad, B. schrute: The Entire Transcript from the Office in Tidy Format. R package. https://bradlindblad.github.io/schrute/\nTidyTuesday, “The Office - Words and Numbers,” March 17, 2020. https://github.com/rfordatascience/tidytuesday/tree/main/data/2020/2020-03-17\nOriginal sources: fan transcripts from Forever Dreaming (https://transcripts.foreverdreaming.org) and IMDb user ratings collected through data.world."
+  },
+  {
+    "objectID": "traffic-stops.html",
+    "href": "traffic-stops.html",
+    "title": "Pedestrian and Vehicular Police Stops",
+    "section": "",
+    "text": "For this project I use SQL to compare pedestrian stops and vehicular stops made by three city police departments in the Stanford Open Policing Project: Los Angeles, New Orleans, and Oakland. For each city, I calculate the percentage of recorded stops that were pedestrian stops, first for each year and then for each hour of the day. The yearly view shows whether pedestrian stops became more or less common relative to vehicle stops over time, and the hourly view shows whether pedestrian stops make up a larger share of police stops at certain times of day. All of the data wrangling is done in SQL, and R is only used to connect to the database and draw the plots.\nCode\nlibrary(tidyverse)\n\nSys.setenv(MARIADB_TLS_DISABLE_PEER_VERIFICATION = 1)\n\ncon_traffic &lt;- DBI::dbConnect(\n  RMariaDB::MariaDB(),\n  dbname = \"traffic\",\n  host = Sys.getenv(\"TRAFFIC_HOST\"),\n  user = Sys.getenv(\"TRAFFIC_USER\"),\n  password = Sys.getenv(\"TRAFFIC_PWD\"),\n  bigint = \"numeric\"\n)\n\ncity_colors &lt;- c(\n  \"Los Angeles\" = \"#257de0\",\n  \"New Orleans\" = \"#f47230\",\n  \"Oakland\" = \"#00b894\"\n)"
+  },
+  {
+    "objectID": "traffic-stops.html#pedestrian-stops-over-the-years",
+    "href": "traffic-stops.html#pedestrian-stops-over-the-years",
+    "title": "Pedestrian and Vehicular Police Stops",
+    "section": "Pedestrian stops over the years",
+    "text": "Pedestrian stops over the years\n\n\nCode\nSELECT 'Los Angeles' AS city,\n       YEAR(date) AS stop_year,\n       COUNT(*) AS total_stops,\n       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian\nFROM ca_los_angeles_2020_04_01\nWHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL\nGROUP BY stop_year\nHAVING total_stops &gt;= 1000\n\nUNION ALL\n\nSELECT 'New Orleans' AS city,\n       YEAR(date) AS stop_year,\n       COUNT(*) AS total_stops,\n       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian\nFROM la_new_orleans_2020_04_01\nWHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL\nGROUP BY stop_year\nHAVING total_stops &gt;= 1000\n\nUNION ALL\n\nSELECT 'Oakland' AS city,\n       YEAR(date) AS stop_year,\n       COUNT(*) AS total_stops,\n       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian\nFROM ca_oakland_2020_04_01\nWHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL\nGROUP BY stop_year\nHAVING total_stops &gt;= 1000\n\nORDER BY city, stop_year;\n\n\n\n\nCode\nggplot(ped_by_year, aes(x = stop_year, y = pct_pedestrian,\n                        color = city, shape = city)) +\n  geom_line(linewidth = 0.8) +\n  geom_point(size = 2.5) +\n  scale_color_manual(values = city_colors) +\n  scale_x_continuous(breaks = scales::breaks_width(1)) +\n  labs(\n    title = \"Share of police stops that were pedestrian stops, by year\",\n    x = \"Year\",\n    y = \"Pedestrian stops (% of stops that year)\",\n    color = \"City\",\n    shape = \"City\"\n  ) +\n  theme_minimal()\n\n\n\n\n\n\n\n\n\nEach line shows one city, and each point is the percentage of that year’s stops that were pedestrian stops (stops with no recorded stop type are left out, and years with fewer than 1,000 stops are dropped). Because the y-axis is a percentage rather than a count, cities of very different sizes, and years where a department only reported part of the year, can be compared on the same scale."
+  },
+  {
+    "objectID": "traffic-stops.html#pedestrian-stops-by-hour-of-the-day",
+    "href": "traffic-stops.html#pedestrian-stops-by-hour-of-the-day",
+    "title": "Pedestrian and Vehicular Police Stops",
+    "section": "Pedestrian stops by hour of the day",
+    "text": "Pedestrian stops by hour of the day\n\n\nCode\nSELECT 'Los Angeles' AS city,\n       HOUR(time) AS stop_hour,\n       COUNT(*) AS total_stops,\n       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian\nFROM ca_los_angeles_2020_04_01\nWHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL\nGROUP BY stop_hour\n\nUNION ALL\n\nSELECT 'New Orleans' AS city,\n       HOUR(time) AS stop_hour,\n       COUNT(*) AS total_stops,\n       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian\nFROM la_new_orleans_2020_04_01\nWHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL\nGROUP BY stop_hour\n\nUNION ALL\n\nSELECT 'Oakland' AS city,\n       HOUR(time) AS stop_hour,\n       COUNT(*) AS total_stops,\n       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian\nFROM ca_oakland_2020_04_01\nWHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL\nGROUP BY stop_hour\n\nORDER BY city, stop_hour;\n\n\n\n\nCode\nggplot(ped_by_hour, aes(x = stop_hour, y = pct_pedestrian,\n                        color = city, shape = city)) +\n  geom_line(linewidth = 0.8) +\n  geom_point(size = 2.5) +\n  scale_color_manual(values = city_colors) +\n  scale_x_continuous(breaks = seq(0, 21, by = 3)) +\n  labs(\n    title = \"Share of police stops that were pedestrian stops, by hour of day\",\n    x = \"Hour of day (0 = midnight, 12 = noon)\",\n    y = \"Pedestrian stops (% of stops in that hour)\",\n    color = \"City\",\n    shape = \"City\"\n  ) +\n  theme_minimal()\n\n\n\n\n\n\n\n\n\nEach line again shows one city, but now the x-axis is the hour of the day when the stop happened, from 0 (midnight) to 23 (11 PM), with all years combined. A point that sits higher than the rest of its line means pedestrian stops make up an unusually large share of that city’s stops during that hour, and a lower point means vehicle stops dominate.\n\n\nCode\nDBI::dbDisconnect(con_traffic)"
+  },
+  {
+    "objectID": "traffic-stops.html#summary",
+    "href": "traffic-stops.html#summary",
+    "title": "Pedestrian and Vehicular Police Stops",
+    "section": "Summary",
+    "text": "Summary\nI queried three tables from the traffic database (Los Angeles, New Orleans, and Oakland) and stacked the results with UNION ALL so that the three cities could be compared in a single data frame. In SQL, I used WHERE and IN to keep only stops labeled vehicular or pedestrian, CASE WHEN inside AVG to compute the percentage of pedestrian stops, YEAR() and HOUR() with GROUP BY to summarize by year and by hour, HAVING to remove years with too few stops, and ORDER BY to sort the output. I then plotted the yearly and hourly percentages for each city. One limitation is that each police department records stops in its own way, so some of the differences between cities may reflect record keeping rather than policing."
+  },
+  {
+    "objectID": "traffic-stops.html#data-source",
+    "href": "traffic-stops.html#data-source",
+    "title": "Pedestrian and Vehicular Police Stops",
+    "section": "Data source",
+    "text": "Data source\nThe data come from the Stanford Open Policing Project (https://openpolicing.stanford.edu/data/), which is described in:\nPierson, Emma, Camelia Simoiu, Jan Overgoor, Sam Corbett-Davies, Daniel Jenson, Amy Shoemaker, Vignesh Ramachandran, Phoebe Barghouty, Cheryl Phillips, Ravi Shroff, and Sharad Goel. 2020. “A Large-Scale Analysis of Racial Disparities in Police Stops Across the United States.” Nature Human Behaviour 4 (7): 736–745. https://doi.org/10.1038/s41562-020-0858-1"
   }
 ]
