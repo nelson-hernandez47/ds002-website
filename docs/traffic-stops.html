@@ -394,7 +394,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>For this project I use SQL to compare pedestrian stops and vehicular stops made by three city police departments in the Stanford Open Policing Project: Los Angeles, New Orleans, and Oakland. For each city, I calculate the percentage of recorded stops that were pedestrian stops, first for each year and then for each hour of the day. The yearly view shows whether pedestrian stops became more or less common relative to vehicle stops over time, and the hourly view shows whether pedestrian stops make up a larger share of police stops at certain times of day. All of the data wrangling is done in SQL, and R is only used to connect to the database and draw the plots.</p>
+<p>For this project I use SQL to compare pedestrian stops and vehicular stops made by three city police departments in the Stanford Open Policing Project: Los Angeles, New Orleans, and Oakland. For each city, I calculate the percentage of recorded stops that were pedestrian stops. I first do so for each year and then for each hour of the day. The yearly view shows whether pedestrian stops became more or less common relative to vehicle stops over time, and the hourly view shows whether pedestrian stops make up a larger share of police stops at certain times of day. All of the data wrangling is done in SQL, and R is only used to connect to the database and draw the plots.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -426,29 +426,29 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="st">'Los Angeles'</span> <span class="kw">AS</span> city,</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>       <span class="dt">YEAR</span>(<span class="dt">date</span>) <span class="kw">AS</span> stop_year,</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> total_stops,</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> <span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span> <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">ELSE</span> <span class="dv">0</span> <span class="cf">END</span>) <span class="kw">AS</span> pct_pedestrian</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span>) <span class="kw">AS</span> pct_pedestrian</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ca_los_angeles_2020_04_01</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">type</span> <span class="kw">IN</span> (<span class="st">'vehicular'</span>, <span class="st">'pedestrian'</span>) <span class="kw">AND</span> <span class="dt">date</span> <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> stop_year</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">HAVING</span> total_stops <span class="op">&gt;=</span> <span class="dv">1000</span></span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">UNION</span> <span class="kw">ALL</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">UNION</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="st">'New Orleans'</span> <span class="kw">AS</span> city,</span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>       <span class="dt">YEAR</span>(<span class="dt">date</span>) <span class="kw">AS</span> stop_year,</span>
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> total_stops,</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> <span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span> <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">ELSE</span> <span class="dv">0</span> <span class="cf">END</span>) <span class="kw">AS</span> pct_pedestrian</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span>) <span class="kw">AS</span> pct_pedestrian</span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> la_new_orleans_2020_04_01</span>
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">type</span> <span class="kw">IN</span> (<span class="st">'vehicular'</span>, <span class="st">'pedestrian'</span>) <span class="kw">AND</span> <span class="dt">date</span> <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> stop_year</span>
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="kw">HAVING</span> total_stops <span class="op">&gt;=</span> <span class="dv">1000</span></span>
 <span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="kw">UNION</span> <span class="kw">ALL</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="kw">UNION</span></span>
 <span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="st">'Oakland'</span> <span class="kw">AS</span> city,</span>
 <span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>       <span class="dt">YEAR</span>(<span class="dt">date</span>) <span class="kw">AS</span> stop_year,</span>
 <span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> total_stops,</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> <span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span> <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">ELSE</span> <span class="dv">0</span> <span class="cf">END</span>) <span class="kw">AS</span> pct_pedestrian</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span>) <span class="kw">AS</span> pct_pedestrian</span>
 <span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ca_oakland_2020_04_01</span>
 <span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">type</span> <span class="kw">IN</span> (<span class="st">'vehicular'</span>, <span class="st">'pedestrian'</span>) <span class="kw">AND</span> <span class="dt">date</span> <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
 <span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> stop_year</span>
@@ -469,7 +469,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Share of police stops that were pedestrian stops, by year"</span>,</span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Year"</span>,</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Pedestrian stops (% of stops that year)"</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Pedestrian stops percentage"</span>,</span>
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"City"</span>,</span>
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">shape =</span> <span class="st">"City"</span></span>
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
@@ -483,7 +483,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>Each line shows one city, and each point is the percentage of that year’s stops that were pedestrian stops (stops with no recorded stop type are left out, and years with fewer than 1,000 stops are dropped). Because the y-axis is a percentage rather than a count, cities of very different sizes, and years where a department only reported part of the year, can be compared on the same scale.</p>
+<p>Each line shows one city, and each point is the percentage of that year’s stops that were pedestrian stops. Stops with no recorded stop type are left out, and years with fewer than 1,000 stops are dropped too. New Orleans had the highest share of pedestrian stops in 2010, at about 37%, but that share fell in almost every year after, down to about 9% in 2018. Los Angeles went the other way, rising from about 20% in 2010 to about 25% by 2012 and then holding steady between 24% and 26%, which made it the city with the highest share from 2012 on. Oakland sits at 0% from 2013 to 2015 and then jumps to about 12% in 2016 and 2017, which probably reflects a change in how Oakland recorded the type of stop rather than a real change in policing, since that change is very drastic.</p>
 </section>
 <section id="pedestrian-stops-by-hour-of-the-day" class="level2">
 <h2 class="anchored" data-anchor-id="pedestrian-stops-by-hour-of-the-day">Pedestrian stops by hour of the day</h2>
@@ -493,27 +493,27 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="st">'Los Angeles'</span> <span class="kw">AS</span> city,</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>       <span class="kw">HOUR</span>(<span class="dt">time</span>) <span class="kw">AS</span> stop_hour,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> total_stops,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> <span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span> <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">ELSE</span> <span class="dv">0</span> <span class="cf">END</span>) <span class="kw">AS</span> pct_pedestrian</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span>) <span class="kw">AS</span> pct_pedestrian</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ca_los_angeles_2020_04_01</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">type</span> <span class="kw">IN</span> (<span class="st">'vehicular'</span>, <span class="st">'pedestrian'</span>) <span class="kw">AND</span> <span class="dt">time</span> <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> stop_hour</span>
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">UNION</span> <span class="kw">ALL</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">UNION</span></span>
 <span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="st">'New Orleans'</span> <span class="kw">AS</span> city,</span>
 <span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>       <span class="kw">HOUR</span>(<span class="dt">time</span>) <span class="kw">AS</span> stop_hour,</span>
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> total_stops,</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> <span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span> <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">ELSE</span> <span class="dv">0</span> <span class="cf">END</span>) <span class="kw">AS</span> pct_pedestrian</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span>) <span class="kw">AS</span> pct_pedestrian</span>
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> la_new_orleans_2020_04_01</span>
 <span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">type</span> <span class="kw">IN</span> (<span class="st">'vehicular'</span>, <span class="st">'pedestrian'</span>) <span class="kw">AND</span> <span class="dt">time</span> <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
 <span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> stop_hour</span>
 <span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="kw">UNION</span> <span class="kw">ALL</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="kw">UNION</span></span>
 <span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="st">'Oakland'</span> <span class="kw">AS</span> city,</span>
 <span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>       <span class="kw">HOUR</span>(<span class="dt">time</span>) <span class="kw">AS</span> stop_hour,</span>
 <span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>       <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> total_stops,</span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> <span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span> <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">ELSE</span> <span class="dv">0</span> <span class="cf">END</span>) <span class="kw">AS</span> pct_pedestrian</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>       <span class="dv">100</span> <span class="op">*</span> <span class="fu">AVG</span>(<span class="kw">type</span> <span class="op">=</span> <span class="st">'pedestrian'</span>) <span class="kw">AS</span> pct_pedestrian</span>
 <span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ca_oakland_2020_04_01</span>
 <span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">type</span> <span class="kw">IN</span> (<span class="st">'vehicular'</span>, <span class="st">'pedestrian'</span>) <span class="kw">AND</span> <span class="dt">time</span> <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
 <span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> stop_hour</span>
@@ -533,7 +533,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Share of police stops that were pedestrian stops, by hour of day"</span>,</span>
 <span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Hour of day (0 = midnight, 12 = noon)"</span>,</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Pedestrian stops (% of stops in that hour)"</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Pedestrian stops percentage"</span>,</span>
 <span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"City"</span>,</span>
 <span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">shape =</span> <span class="st">"City"</span></span>
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
@@ -547,7 +547,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>Each line again shows one city, but now the x-axis is the hour of the day when the stop happened, from 0 (midnight) to 23 (11 PM), with all years combined. A point that sits higher than the rest of its line means pedestrian stops make up an unusually large share of that city’s stops during that hour, and a lower point means vehicle stops dominate.</p>
+<p>Each line again shows one city, but now the x-axis is the hour of the day when the stop happened, from 0 (midnight) to 23 (11 PM), with all the years combined. A point that sits higher than the rest of its line means pedestrian stops make up an unusually large share of that city’s stops during that hour, and a lower point means vehicle stops dominate. Los Angeles has the highest share of pedestrian stops at every hour, with its largest shares overnight and in the evening and a peak of about 37% at 6 AM. Oakland also peaks at 6 AM, at about 21%, but stays at or below about 10% for most of the rest of the day, partly because its 2013 to 2015 stops, which have no recorded pedestrian stops, are included here. New Orleans is highest around 3 to 4 AM, at about 25%, and again late in the evening. In all three cities the share falls sharply in the early morning, and Los Angeles and New Orleans both reach their lowest share at 8 AM, about 15% and 11%.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -557,7 +557,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="summary" class="level2">
 <h2 class="anchored" data-anchor-id="summary">Summary</h2>
-<p>I queried three tables from the traffic database (Los Angeles, New Orleans, and Oakland) and stacked the results with UNION ALL so that the three cities could be compared in a single data frame. In SQL, I used WHERE and IN to keep only stops labeled vehicular or pedestrian, CASE WHEN inside AVG to compute the percentage of pedestrian stops, YEAR() and HOUR() with GROUP BY to summarize by year and by hour, HAVING to remove years with too few stops, and ORDER BY to sort the output. I then plotted the yearly and hourly percentages for each city. One limitation is that each police department records stops in its own way, so some of the differences between cities may reflect record keeping rather than policing.</p>
+<p>I queried three tables from the traffic database (Los Angeles, New Orleans, and Oakland) and stacked the results with UNION so that the three cities could be compared in a single data frame. In SQL, I used WHERE and IN to keep only stops labeled vehicular or pedestrian, AVG of type = ‘pedestrian’ to compute the percentage of pedestrian stops, YEAR() and HOUR() with GROUP BY to summarize by year and by hour, HAVING to remove years with too few stops, and ORDER BY to sort the output. I then plotted the yearly and hourly percentages for each city. One limitation is that each police department records stops in its own way, so some of the differences between cities may reflect record keeping rather than policing, as suspected in Oakland.</p>
 </section>
 <section id="data-source" class="level2">
 <h2 class="anchored" data-anchor-id="data-source">Data source</h2>

@@ -8,7 +8,7 @@ format:
     code-fold: true
 ---
 
-For this project I use SQL to compare pedestrian stops and vehicular stops made by three city police departments in the Stanford Open Policing Project: Los Angeles, New Orleans, and Oakland. For each city, I calculate the percentage of recorded stops that were pedestrian stops, first for each year and then for each hour of the day. The yearly view shows whether pedestrian stops became more or less common relative to vehicle stops over time, and the hourly view shows whether pedestrian stops make up a larger share of police stops at certain times of day. All of the data wrangling is done in SQL, and R is only used to connect to the database and draw the plots.
+For this project I use SQL to compare pedestrian stops and vehicular stops made by three city police departments in the Stanford Open Policing Project: Los Angeles, New Orleans, and Oakland. For each city, I calculate the percentage of recorded stops that were pedestrian stops. I first do so for each year and then for each hour of the day. The yearly view shows whether pedestrian stops became more or less common relative to vehicle stops over time, and the hourly view shows whether pedestrian stops make up a larger share of police stops at certain times of day. All of the data wrangling is done in SQL, and R is only used to connect to the database and draw the plots.
 
 ```{r}
 library(tidyverse)
@@ -40,29 +40,29 @@ city_colors <- c(
 SELECT 'Los Angeles' AS city,
        YEAR(date) AS stop_year,
        COUNT(*) AS total_stops,
-       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+       100 * AVG(type = 'pedestrian') AS pct_pedestrian
 FROM ca_los_angeles_2020_04_01
 WHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL
 GROUP BY stop_year
 HAVING total_stops >= 1000
 
-UNION ALL
+UNION
 
 SELECT 'New Orleans' AS city,
        YEAR(date) AS stop_year,
        COUNT(*) AS total_stops,
-       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+       100 * AVG(type = 'pedestrian') AS pct_pedestrian
 FROM la_new_orleans_2020_04_01
 WHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL
 GROUP BY stop_year
 HAVING total_stops >= 1000
 
-UNION ALL
+UNION
 
 SELECT 'Oakland' AS city,
        YEAR(date) AS stop_year,
        COUNT(*) AS total_stops,
-       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+       100 * AVG(type = 'pedestrian') AS pct_pedestrian
 FROM ca_oakland_2020_04_01
 WHERE type IN ('vehicular', 'pedestrian') AND date IS NOT NULL
 GROUP BY stop_year
@@ -81,14 +81,14 @@ ggplot(ped_by_year, aes(x = stop_year, y = pct_pedestrian,
   labs(
     title = "Share of police stops that were pedestrian stops, by year",
     x = "Year",
-    y = "Pedestrian stops (% of stops that year)",
+    y = "Pedestrian stops percentage",
     color = "City",
     shape = "City"
   ) +
   theme_minimal()
 ```
 
-Each line shows one city, and each point is the percentage of that year's stops that were pedestrian stops (stops with no recorded stop type are left out, and years with fewer than 1,000 stops are dropped). Because the y-axis is a percentage rather than a count, cities of very different sizes, and years where a department only reported part of the year, can be compared on the same scale. 
+Each line shows one city, and each point is the percentage of that year's stops that were pedestrian stops. Stops with no recorded stop type are left out, and years with fewer than 1,000 stops are dropped too. New Orleans had the highest share of pedestrian stops in 2010, at about 37%, but that share fell in almost every year after, down to about 9% in 2018. Los Angeles went the other way, rising from about 20% in 2010 to about 25% by 2012 and then holding steady between 24% and 26%, which made it the city with the highest share from 2012 on. Oakland sits at 0% from 2013 to 2015 and then jumps to about 12% in 2016 and 2017, which probably reflects a change in how Oakland recorded the type of stop rather than a real change in policing, since that change is very drastic.
 
 ## Pedestrian stops by hour of the day
 
@@ -99,27 +99,27 @@ Each line shows one city, and each point is the percentage of that year's stops 
 SELECT 'Los Angeles' AS city,
        HOUR(time) AS stop_hour,
        COUNT(*) AS total_stops,
-       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+       100 * AVG(type = 'pedestrian') AS pct_pedestrian
 FROM ca_los_angeles_2020_04_01
 WHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL
 GROUP BY stop_hour
 
-UNION ALL
+UNION
 
 SELECT 'New Orleans' AS city,
        HOUR(time) AS stop_hour,
        COUNT(*) AS total_stops,
-       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+       100 * AVG(type = 'pedestrian') AS pct_pedestrian
 FROM la_new_orleans_2020_04_01
 WHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL
 GROUP BY stop_hour
 
-UNION ALL
+UNION
 
 SELECT 'Oakland' AS city,
        HOUR(time) AS stop_hour,
        COUNT(*) AS total_stops,
-       100 * AVG(CASE WHEN type = 'pedestrian' THEN 1 ELSE 0 END) AS pct_pedestrian
+       100 * AVG(type = 'pedestrian') AS pct_pedestrian
 FROM ca_oakland_2020_04_01
 WHERE type IN ('vehicular', 'pedestrian') AND time IS NOT NULL
 GROUP BY stop_hour
@@ -137,14 +137,14 @@ ggplot(ped_by_hour, aes(x = stop_hour, y = pct_pedestrian,
   labs(
     title = "Share of police stops that were pedestrian stops, by hour of day",
     x = "Hour of day (0 = midnight, 12 = noon)",
-    y = "Pedestrian stops (% of stops in that hour)",
+    y = "Pedestrian stops percentage",
     color = "City",
     shape = "City"
   ) +
   theme_minimal()
 ```
 
-Each line again shows one city, but now the x-axis is the hour of the day when the stop happened, from 0 (midnight) to 23 (11 PM), with all years combined. A point that sits higher than the rest of its line means pedestrian stops make up an unusually large share of that city's stops during that hour, and a lower point means vehicle stops dominate.
+Each line again shows one city, but now the x-axis is the hour of the day when the stop happened, from 0 (midnight) to 23 (11 PM), with all the years combined. A point that sits higher than the rest of its line means pedestrian stops make up an unusually large share of that city's stops during that hour, and a lower point means vehicle stops dominate. Los Angeles has the highest share of pedestrian stops at every hour, with its largest shares overnight and in the evening and a peak of about 37% at 6 AM. Oakland also peaks at 6 AM, at about 21%, but stays at or below about 10% for most of the rest of the day, partly because its 2013 to 2015 stops, which have no recorded pedestrian stops, are included here. New Orleans is highest around 3 to 4 AM, at about 25%, and again late in the evening. In all three cities the share falls sharply in the early morning, and Los Angeles and New Orleans both reach their lowest share at 8 AM, about 15% and 11%.
 
 ```{r}
 DBI::dbDisconnect(con_traffic)
@@ -152,7 +152,7 @@ DBI::dbDisconnect(con_traffic)
 
 ## Summary
 
-I queried three tables from the traffic database (Los Angeles, New Orleans, and Oakland) and stacked the results with UNION ALL so that the three cities could be compared in a single data frame. In SQL, I used WHERE and IN to keep only stops labeled vehicular or pedestrian, CASE WHEN inside AVG to compute the percentage of pedestrian stops, YEAR() and HOUR() with GROUP BY to summarize by year and by hour, HAVING to remove years with too few stops, and ORDER BY to sort the output. I then plotted the yearly and hourly percentages for each city. One limitation is that each police department records stops in its own way, so some of the differences between cities may reflect record keeping rather than policing.
+I queried three tables from the traffic database (Los Angeles, New Orleans, and Oakland) and stacked the results with UNION so that the three cities could be compared in a single data frame. In SQL, I used WHERE and IN to keep only stops labeled vehicular or pedestrian, AVG of type = 'pedestrian' to compute the percentage of pedestrian stops, YEAR() and HOUR() with GROUP BY to summarize by year and by hour, HAVING to remove years with too few stops, and ORDER BY to sort the output. I then plotted the yearly and hourly percentages for each city. One limitation is that each police department records stops in its own way, so some of the differences between cities may reflect record keeping rather than policing, as suspected in Oakland.
 
 ## Data source
 
